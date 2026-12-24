@@ -57,6 +57,7 @@ import com.mixpanel.mixpanelapi.MixpanelAPI;
 import com.sonos.services._1.AbstractMedia;
 import com.sonos.services._1.AddToContainerResult;
 import com.sonos.services._1.AlbumArtUrl;
+import com.sonos.services._1.AppLinkInfo;
 import com.sonos.services._1.AppLinkResult;
 import com.sonos.services._1.ContentKey;
 import com.sonos.services._1.CreateContainerResult;
@@ -427,7 +428,11 @@ public class SonosService implements SonosSoap {
 		
 		
         sendMetricsEvent(householdId, "getDeviceLinkCode", null);        
-        
+
+		return requestDeviceLink(householdId);
+	}
+
+	private DeviceLinkCodeResult requestDeviceLink(String householdId) {
 		Form form = new Form();
 		form.param("client_id", NPR_CLIENT_ID);				
 		form.param("client_secret", NPR_CLIENT_SECRET);
@@ -899,8 +904,18 @@ public class SonosService implements SonosSoap {
 	public AppLinkResult getAppLink(String householdId, String hardware, String osVersion, String sonosAppName,
 			String callbackPath) throws CustomFault {
 		logger.debug("getAppLink");
-		// TODO Auto-generated method stub
-		return null;
+
+		sendMetricsEvent(householdId, "getAppLink", null);
+
+		// Browser sign-in via NPR's device code page: the Sonos app opens regUrl and
+		// shows the code, getDeviceAuthToken then polls for the token with linkDeviceId
+		AppLinkInfo info = new AppLinkInfo();
+		info.setAppUrlStringId("SIGN_IN");
+		info.setDeviceLink(requestDeviceLink(householdId));
+
+		AppLinkResult result = new AppLinkResult();
+		result.setAuthorizeAccount(info);
+		return result;
 	}
 	
 	@Override
@@ -1207,7 +1222,7 @@ public class SonosService implements SonosSoap {
             
             if(!ExceptionDetail.isEmpty() && !SonosError.isEmpty()) {            
             	Detail detail = soapFault.addDetail();
-            	SOAPElement el1 = detail.addChildElement("ExceptionDetail");
+            	SOAPElement el1 = detail.addChildElement("ExceptionInfo");
     	        el1.setValue(ExceptionDetail);
 	            SOAPElement el = detail.addChildElement("SonosError");
 	            el.setValue(SonosError);	            

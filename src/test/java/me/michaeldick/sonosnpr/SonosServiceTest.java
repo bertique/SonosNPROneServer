@@ -21,6 +21,7 @@ import org.junit.Test;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
+import com.sonos.services._1.AppLinkResult;
 import com.sonos.services._1.DeviceAuthTokenResult;
 import com.sonos.services._1.DeviceLinkCodeResult;
 import com.sonos.services._1.GetExtendedMetadata;
@@ -237,6 +238,19 @@ public class SonosServiceTest {
 		assertEquals("[theusercode]", response.getLinkCode());
 		assertEquals("[thedevicecode]", response.getLinkDeviceId());
 		assertEquals("http://npr.org/device", response.getRegUrl());
+	}
+
+	@Test
+	public void testGetAppLink() throws CustomFault {
+		server.setMockResponseData("{\"device_code\": \"[thedevicecode]\", \"user_code\": \"[theusercode]\", \"verification_uri\": \"http://npr.org/device\"}");
+
+		AppLinkResult response = service.getAppLink("MyTestHousehold", "", "", "", "");
+		assertEquals("SIGN_IN", response.getAuthorizeAccount().getAppUrlStringId());
+		DeviceLinkCodeResult link = response.getAuthorizeAccount().getDeviceLink();
+		assertEquals("[theusercode]", link.getLinkCode());
+		assertEquals("[thedevicecode]", link.getLinkDeviceId());
+		assertEquals("http://npr.org/device", link.getRegUrl());
+		assertEquals(true, link.isShowLinkCode());
 	}
 
 	@Ignore
